@@ -445,14 +445,14 @@ public class PowerSyncDatabase : IPowerSyncDatabase
         catch (Exception e)
         {
             throw new Exception(
-                $"Unsupported PowerSync extension version. Need >=0.5.2 <0.6.0, got: {sdkVersion}. Details: {e.Message}"
+                $"Unsupported PowerSync extension version. Need >=0.5.4 <0.6.0, got: {sdkVersion}. Details: {e.Message}"
             );
         }
 
-        // Validate version is >= 0.5.2 and < 0.6.0
-        if (versionInts[0] != 0 || versionInts[1] != 5 || versionInts[2] < 2)
+        // Validate version is >= 0.5.4 and < 0.6.0
+        if (versionInts[0] != 0 || versionInts[1] != 5 || versionInts[2] < 4)
         {
-            throw new Exception($"Unsupported PowerSync extension version. Need >=0.5.2 <0.6.0, got: {sdkVersion}");
+            throw new Exception($"Unsupported PowerSync extension version. Need >=0.5.4 <0.6.0, got: {sdkVersion}");
         }
     }
 

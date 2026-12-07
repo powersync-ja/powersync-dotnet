@@ -93,6 +93,11 @@ public class RawTableSchema
 
     public void Validate()
     {
+        if (Options.Direct)
+        {
+            throw new Exception("Raw tables can't be managed tables. Remove the Direct option.");
+        }
+
         Options.Validate();
     }
 }

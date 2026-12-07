@@ -14,7 +14,8 @@ public class TableOptions(
     string? viewName = null,
     bool? trackMetadata = null,
     TrackPreviousOptions? trackPreviousValues = null,
-    bool? ignoreEmptyUpdates = null
+    bool? ignoreEmptyUpdates = null,
+    bool? direct = null
 )
 {
     public Dictionary<string, List<string>> Indexes { get; set; } = indexes ?? [];
@@ -41,6 +42,25 @@ public class TableOptions(
     /// CRUD entries.
     /// </summary>
     public bool IgnoreEmptyUpdates { get; set; } = ignoreEmptyUpdates ?? false;
+
+    /// <summary>
+    /// Marks this table as a managed table.
+    ///
+    /// Enabling this flag makes PowerSync store data directly as SQLite rows instead of using an
+    /// intermediate view around a JSON store.
+    ///
+    /// The table is still managed by the PowerSync SDK, which is responsible for creating, altering
+    /// and dropping them.
+    /// You can query managed tables like managed views, and mutations are consistently tracked as
+    /// pending uploads.
+    /// For more information on managed tables, see
+    /// <see href="https://docs.powersync.com/client-sdks/advanced/performance-optimization#managed-views-vs-managed-tables">the documentation</see>.
+    ///
+    /// Managed tables can't use a view name override.
+    ///
+    /// Managed tables are currently in beta.
+    /// </summary>
+    public bool Direct { get; set; } = direct ?? false;
 
     public void Validate()
     {
@@ -161,6 +181,12 @@ public class Table : BaseTable
         get { return Options.IgnoreEmptyUpdates; }
         set { Options.IgnoreEmptyUpdates = value; }
     }
+    /// <inheritdoc cref="TableOptions.Direct"/>
+    public bool Direct
+    {
+        get { return Options.Direct; }
+        set { Options.Direct = value; }
+    }
 
     public Table()
     {
@@ -216,6 +242,11 @@ public class Table : BaseTable
         if (!string.IsNullOrWhiteSpace(Options.ViewName) && InvalidSQLCharacters.IsMatch(Options.ViewName))
         {
             throw new Exception($"Invalid characters in view name: {Options.ViewName}");
+        }
+
+        if (Options.Direct && Options.ViewName != null)
+        {
+            throw new Exception($"Managed table {Name} can't use a view name override.");
         }
 
         if (Columns.Count > MAX_AMOUNT_OF_COLUMNS)
@@ -303,7 +334,14 @@ internal class TableJsonConverter : JsonConverter<Table>
         WriteColumns(writer, value!);
 
         writer.WritePropertyName("view_name");
-        writer.WriteValue(value.Options.ViewName ?? value.Name);
+        // Managed tables don't use a view, and the core extension rejects a view name for them.
+        writer.WriteValue(value.Options.Direct ? null : value.Options.ViewName ?? value.Name);
+
+        if (value.Options.Direct)
+        {
+            writer.WritePropertyName("direct");
+            writer.WriteValue(true);
+        }
 
         writer.WritePropertyName("indexes");
         WriteIndexes(writer, value!);
