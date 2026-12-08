@@ -18,6 +18,9 @@ public sealed class TableAttribute : Attribute
     public string? ViewName { get; set; }
     public bool TrackMetadata { get; set; }
     public bool IgnoreEmptyUpdates { get; set; }
+
+    /// <inheritdoc cref="TableOptions.Direct"/>
+    public bool Direct { get; set; }
     public TrackPrevious TrackPreviousValues { get; set; }
 
     public TableAttribute(string name)
