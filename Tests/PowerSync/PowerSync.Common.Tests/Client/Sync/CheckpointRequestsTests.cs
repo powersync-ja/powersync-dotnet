@@ -154,10 +154,12 @@ public class CheckpointRequestsTests : IAsyncLifetime
 
         // Which means we shouldn't keep requesting it.
         var totalRequests = _syncService.CheckpointRequests.Count;
-        for (var i = 0; i < 20; i++)
+        for (var i = 0; i < 180; i++)
         {
-            time.Advance(TimeSpan.FromMinutes(3));
-            await Task.Yield();
+            // Keepalives stop the stream idle timeout from reconnecting, which would post a new request.
+            _syncService.PushLine(new StreamingSyncKeepalive { TokenExpiresIn = 3600 });
+            await Task.Delay(5);
+            time.Advance(TimeSpan.FromSeconds(20));
         }
         await Task.Delay(200);
         Assert.Equal(totalRequests, _syncService.CheckpointRequests.Count);
@@ -167,7 +169,7 @@ public class CheckpointRequestsTests : IAsyncLifetime
     /// Drives <paramref name="time"/> forward until <paramref name="condition"/> holds, yielding to
     /// the real scheduler in between so the sync loops can make progress.
     /// </summary>
-    private static async Task AdvanceUntil(
+    private async Task AdvanceUntil(
         FakeTimeProvider time,
         Func<bool> condition,
         TimeSpan? timeout = null)
@@ -180,6 +182,7 @@ public class CheckpointRequestsTests : IAsyncLifetime
                 throw new TimeoutException("Condition not met before the (real time) timeout");
             }
 
+            _syncService.PushLine(new StreamingSyncKeepalive { TokenExpiresIn = 3600 });
             time.Advance(TimeSpan.FromSeconds(1));
             await Task.Delay(5);
         }

@@ -4,6 +4,7 @@
 
 - Add support for [managed tables](https://docs.powersync.com/client-sdks/advanced/performance-optimization#managed-views-vs-managed-tables) (beta): set `Direct = true` in `TableOptions` or on the `[Table]` attribute to store a table as plain SQLite rows instead of a view over a JSON store.
 - Require version 0.5.4 or later of the PowerSync core extension, which is the version bundled with this SDK.
+- Reconnect when the sync stream receives nothing for 30 seconds. The service sends a keepalive line every 20 seconds, so a stream that died without closing (e.g. after a network change) was reported as connected indefinitely.
 
 ## 1.0.1
 
