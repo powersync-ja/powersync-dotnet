@@ -545,6 +545,22 @@ public class PowerSyncDatabaseTests : IAsyncLifetime
         Assert.NotNull(stats.Size);
     }
 
+    [Fact(Timeout = 5000)]
+    public async Task GetUploadQueueStats_IncludesSizeOfPendingChanges()
+    {
+        var stats = await db.GetUploadQueueStats(true);
+        Assert.Equal(0, stats.Count);
+        Assert.Equal(0, stats.Size);
+
+        string id = Guid.NewGuid().ToString();
+        await db.Execute("INSERT INTO assets (id, description) VALUES(?, ?)", [id, new string('x', 1000)]);
+        await db.Execute("DELETE FROM assets WHERE id = ?", [id]);
+
+        stats = await db.GetUploadQueueStats(true);
+        Assert.Equal(2, stats.Count);
+        Assert.True(stats.Size > 1000, $"Expected size > 1000, got {stats.Size}");
+    }
+
     [Fact]
     public async Task QueryDynamic()
     {
