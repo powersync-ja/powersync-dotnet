@@ -712,7 +712,7 @@ public class PowerSyncDatabase : IPowerSyncDatabase
             if (includeSize)
             {
                 var result = await tx.Get(
-                    $"SELECT SUM(cast(data as blob) + 20) as size, count(*) as count FROM {PSInternalTable.CRUD}"
+                    $"SELECT SUM(length(cast(data as blob)) + 20) as size, count(*) as count FROM {PSInternalTable.CRUD}"
                 );
 
                 return new UploadQueueStats(result.GetLong("count"), result.GetLongOrNull("size") ?? 0);

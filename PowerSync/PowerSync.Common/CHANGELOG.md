@@ -4,6 +4,7 @@
 
 - Add support for [managed tables](https://docs.powersync.com/client-sdks/advanced/performance-optimization#managed-views-vs-managed-tables) (beta): set `Direct = true` in `TableOptions` or on the `[Table]` attribute to store a table as plain SQLite rows instead of a view over a JSON store.
 - Require version 0.5.4 or later of the PowerSync core extension, which is the version bundled with this SDK.
+- Fix `GetUploadQueueStats(true)` reporting 20 bytes per entry instead of the size of the queued data.
 
 ## 1.0.1
 
