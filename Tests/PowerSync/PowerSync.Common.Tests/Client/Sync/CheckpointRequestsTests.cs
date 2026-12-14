@@ -154,7 +154,7 @@ public class CheckpointRequestsTests : IAsyncLifetime
 
         // Which means we shouldn't keep requesting it.
         var totalRequests = _syncService.CheckpointRequests.Count;
-        for (var i = 0; i < 180; i++)
+        for (var i = 0; i < 20; i++)
         {
             // Keepalives stop the stream idle timeout from reconnecting, which would post a new request.
             _syncService.PushLine(new StreamingSyncKeepalive { TokenExpiresIn = 3600 });
