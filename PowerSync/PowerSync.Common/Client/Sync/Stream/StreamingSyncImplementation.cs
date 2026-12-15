@@ -189,6 +189,9 @@ public class StreamingSyncImplementation : ICloseable
     public static readonly int DEFAULT_CRUD_UPLOAD_THROTTLE_MS = 1000;
     public static readonly int DEFAULT_RETRY_DELAY_MS = 5000;
 
+    // The service sends a keepalive every ~20s, so a stream silent for this long is dead.
+    internal const int STREAM_IDLE_TIMEOUT_MS = 30_000;
+
     protected internal StreamingSyncImplementationOptions Options { get; }
 
     protected internal PowerSyncConnectionOptions? ConnectionOptions { get; private set; }
@@ -828,16 +831,24 @@ public class StreamingSyncImplementation : ICloseable
                     var cancellationTcs = new TaskCompletionSource<bool>();
                     using var registration = token.Register(() => cancellationTcs.TrySetResult(true));
 
-                    var completedTask = await Task.WhenAny(readTask, cancellationTcs.Task);
+                    using var idleCts = CancellationTokenSource.CreateLinkedTokenSource(token);
+                    var idleTimeout = Task.Delay(TimeSpan.FromMilliseconds(STREAM_IDLE_TIMEOUT_MS), Options.TimeProvider, idleCts.Token);
 
-                    if (completedTask == cancellationTcs.Task)
+                    var completedTask = await Task.WhenAny(readTask, cancellationTcs.Task, idleTimeout);
+                    idleCts.Cancel();
+
+                    if (completedTask != readTask)
                     {
-                        // Cancellation was requested, exit the loop. The read is still in
-                        // flight and faults once the stream is closed during teardown, so
-                        // observe it to keep that failure out of
-                        // TaskScheduler.UnobservedTaskException.
+                        // Observe the pending read, which faults once the stream is closed.
                         _ = readTask.ContinueWith(t => { _ = t.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
-                        break;
+
+                        if (completedTask == cancellationTcs.Task || token.IsCancellationRequested)
+                        {
+                            break;
+                        }
+
+                        try { stream.Close(); } catch { }
+                        throw new TimeoutException($"No data received on the sync stream in {STREAM_IDLE_TIMEOUT_MS}ms");
                     }
 
                     var line = await readTask;
