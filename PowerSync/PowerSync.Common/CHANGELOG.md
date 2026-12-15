@@ -3,8 +3,7 @@
 ## 1.1.0 (unreleased)
 
 - Add support for [managed tables](https://docs.powersync.com/client-sdks/advanced/performance-optimization#managed-views-vs-managed-tables) (beta): set `Direct = true` in `TableOptions` or on the `[Table]` attribute to store a table as plain SQLite rows instead of a view over a JSON store.
-- Update the PowerSync core extension to [0.5.5](https://github.com/powersync-ja/powersync-sqlite-core/releases/tag/v0.5.5).
-- Require version 0.5.4 or later of the PowerSync core extension.
+- Update the PowerSync core extension to [0.5.5](https://github.com/powersync-ja/powersync-sqlite-core/releases/tag/v0.5.5). The minimum supported version is now 0.5.4.
 - Reconnect when the sync stream receives nothing for 30 seconds. The service sends a keepalive line every 20 seconds, so a stream that died without closing (e.g. after a network change) was reported as connected indefinitely.
 - Fix `GetUploadQueueStats(true)` reporting 20 bytes per entry instead of the size of the queued data.
 
